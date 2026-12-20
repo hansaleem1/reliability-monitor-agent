@@ -1,0 +1,17 @@
+{
+  "page": {"id": "x", "name": "CloudCo", "url": "https://status.cloudco.invalid"},
+  "status": {"indicator": "major", "description": "Partial System Outage"},
+  "components": [{"name": "Storage", "status": "partial_outage"}],
+  "incidents": [
+    {
+      "id": "inc1",
+      "name": "Elevated error rates for storage",
+      "status": "identified",
+      "impact": "major",
+      "created_at": "2026-01-13T04:01:00.000Z",
+      "started_at": "2026-01-13T04:00:00.000Z",
+      "resolved_at": null,
+      "shortlink": "https://stspg.io/inc1"
+    }
+  ]
+}
