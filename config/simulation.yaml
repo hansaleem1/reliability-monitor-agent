@@ -1,0 +1,10 @@
+# Matches relmon.simulate.sim_config(); use with `monitor report --db data/sim.db`.
+endpoints:
+  - {name: payments-api, url: "https://payments-api.sim.invalid/health"}
+  - {name: search-api, url: "https://search-api.sim.invalid/health"}
+  - {name: auth-api, url: "https://auth-api.sim.invalid/health"}
+  - {name: storage-api, url: "https://storage-api.sim.invalid/health", upstream: cloudco}
+  - {name: legacy-portal, url: "https://legacy-portal.sim.invalid/health"}
+  - {name: docs-site, url: "https://docs-site.sim.invalid/health"}
+feeds:
+  - {name: cloudco, url: "https://status.cloudco.invalid/api/v2/summary.json"}
