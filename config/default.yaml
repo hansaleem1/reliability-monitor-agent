@@ -1,0 +1,48 @@
+# Default nightly config: a small, polite set of public endpoints.
+# One request per endpoint per run, one TLS handshake per HTTPS endpoint, one request per feed.
+samples_per_run: 1
+
+endpoints:
+  - name: github-api
+    url: https://api.github.com/zen
+    expect_status: 200
+    latency_budget_ms: 3000
+    upstream: github
+  - name: github-status-api
+    url: https://www.githubstatus.com/api/v2/status.json
+    assertions:
+      - json_path: page.name
+        equals: GitHub
+  - name: example-com
+    url: https://example.com/
+    assertions:
+      - contains: Example Domain
+  - name: pypi-simple
+    url: https://pypi.org/simple/typer/
+    assertions:
+      - regex: "typer-\\d+\\.\\d+"
+  - name: openai-status-api
+    url: https://status.openai.com/api/v2/summary.json
+    assertions:
+      - json_path: status.indicator
+    upstream: openai
+
+feeds:
+  - name: github
+    url: https://www.githubstatus.com/api/v2/summary.json
+    kind: statuspage
+  - name: openai
+    url: https://status.openai.com/api/v2/summary.json
+    kind: statuspage
+  - name: github-history
+    url: https://www.githubstatus.com/history.rss
+    kind: rss
+
+thresholds:
+  # Nightly runs take one sample per endpoint, so one occurrence of a new error class counts,
+  # and the latency baseline needs fewer samples than the hourly simulation.
+  new_error_min_occurrences: 1
+  latency_min_samples: 3
+  baseline_days: 7
+  min_baseline_days: 3
+  cert_warn_days: 14
