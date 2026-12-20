@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local state and secrets
+.env
+data/
+*.db
+reports/*
+!reports/.gitkeep
+_site/
+site/
+eval-results.*
+.DS_Store
