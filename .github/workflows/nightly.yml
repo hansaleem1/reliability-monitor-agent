@@ -1,0 +1,100 @@
+name: Nightly monitor
+
+on:
+  schedule:
+    - cron: "17 3 * * *"  # 03:17 UTC, off the hour to avoid the top-of-hour rush
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Provider is chosen with a repository variable (Settings > Variables). With no API key
+      # secret set, the monitor falls back to the deterministic offline stub provider.
+      RELMON_PROVIDER: ${{ vars.RELMON_PROVIDER || 'openai' }}
+      RELMON_MODEL: ${{ vars.RELMON_MODEL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # Slack stays disabled unless this secret exists.
+      RELMON_SLACK_WEBHOOK_URL: ${{ secrets.RELMON_SLACK_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install .
+
+      - name: Restore history
+        uses: actions/cache/restore@v4
+        with:
+          path: data/history.db
+          key: monitor-history-${{ github.run_id }}
+          restore-keys: monitor-history-
+
+      - name: Run checks and write the daily summary
+        run: monitor run --config config/default.yaml --db data/history.db --out reports
+
+      - name: Save history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/history.db
+          key: monitor-history-${{ github.run_id }}
+
+      - name: Add summary to the job page
+        if: always()
+        run: |
+          if [ -f reports/latest.md ]; then cat reports/latest.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daily-report-${{ github.run_id }}
+          path: |
+            reports/
+            data/history.db
+          retention-days: 30
+
+      - name: Build Pages site
+        if: vars.PUBLISH_PAGES == 'true'
+        run: |
+          mkdir -p site
+          cp reports/*.md site/
+          cp reports/latest.md site/index.md
+      - name: Render Markdown to HTML
+        if: vars.PUBLISH_PAGES == 'true'
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./site
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+        if: vars.PUBLISH_PAGES == 'true'
+        with:
+          path: _site
+
+  pages:
+    # Optional: set the repository variable PUBLISH_PAGES=true and enable Pages
+    # (Settings > Pages > Source: GitHub Actions) to publish the latest report.
+    if: vars.PUBLISH_PAGES == 'true'
+    needs: monitor
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
